@@ -1,0 +1,55 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String    @id @default(cuid())
+  clerkId   String    @unique
+  name      String
+  email     String    @unique
+  plan      String    @default("free") // "free" | "pro" | "business"
+  createdAt DateTime  @default(now())
+  clients   Client[]
+  invoices  Invoice[]
+}
+
+model Client {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  email     String
+  phone     String?
+  address   String?
+  gstin     String?
+  createdAt DateTime  @default(now())
+  invoices  Invoice[]
+}
+
+model Invoice {
+  id            String   @id @default(cuid())
+  invoiceNumber String   @unique
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clientId      String
+  client        Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  items         Json     // Array of { description, quantity, rate, amount }
+  subtotal      Float
+  gstRate       Float    @default(18)
+  gstAmount     Float
+  totalAmount   Float
+  status        String   @default("pending") // "pending" | "paid" | "overdue"
+  dueDate       DateTime
+  notes         String?
+  razorpayLink  String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
